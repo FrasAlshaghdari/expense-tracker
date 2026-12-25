@@ -1,0 +1,92 @@
+<!doctype html>
+  <html lang="en">
+  <head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Expense Tracker</title>
+<style>
+  :root { font-family: system-ui, sans-serif; color: #17243a; background: #eef3f9; }
+main { max-width: 700px; margin: 4vh auto; padding: 24px; background: white; border-radius: 16px; box-shadow: 0 8px 30px #1c36551a; }
+h1, h2 { margin-top: 0; } p { line-height: 1.5; }
+form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+label { display: grid; gap: 5px; font-weight: 600; }
+input, select, button { font: inherit; padding: 10px; border: 1px solid #aebdd0; border-radius: 8px; }
+button { cursor: pointer; background: #1d4ed8; color: white; border: 0; }
+button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #93c5fd; }
+.summary { margin: 24px 0; padding: 16px; background: #eff6ff; border-radius: 10px; }
+ul { padding: 0; list-style: none; } li { display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid #dbe4ef; }
+small { display: block; color: #52647e; margin-top: 4px; } .remove { background: #475569; }
+</style>
+  </head>
+  <body>
+  <main>
+  <h1>Expense Tracker</h1>
+<p>Record expenses and see your total. Entries stay in this browser on this device; clearing browser data can remove them.</p>
+  <form id="expense-form">
+  <label>Description <input id="description" maxlength="80" required></label>
+  <label>Amount ($) <input id="amount" type="number" min="0.01" step="0.01" required></label>
+  <label>Category <select id="category"><option>Food</option><option>Transport</option><option>School</option><option>Other</option></select></label>
+  <label>Date <input id="date" type="date" required></label>
+  <button type="submit">Add expense</button>
+  </form>
+  <p id="status" role="status"></p>
+  <div class="summary"><strong id="total">Total: $0.00</strong> <span id="count"></span></div>
+  <h2>Expenses</h2>
+  <p id="empty">No expenses yet.</p>
+<ul id="list"></ul>
+</main>
+  <script>
+  const form = document.querySelector("#expense-form");
+const list = document.querySelector("#list");
+const status = document.querySelector("#status");
+let expenses = [];
+try {
+const saved = JSON.parse(localStorage.getItem("expense-tracker") || "[]");
+  if (Array.isArray(saved)) expenses = saved;
+} catch (error) {
+status.textContent = "Saved entries could not be loaded.";
+}
+function saveExpenses() {
+  try { localStorage.setItem("expense-tracker", JSON.stringify(expenses)); status.textContent = "Saved in this browser."; }
+    catch (error) { status.textContent = "Could not save in this browser; entries may be lost on reload."; }
+}
+function render() {
+  list.replaceChildren();
+  let total = 0;
+  expenses.forEach((expense, index) => {
+total += expense.cents;
+  const row = document.createElement("li");
+const details = document.createElement("span");
+details.textContent = expense.description + " — $" + (expense.cents / 100).toFixed(2);
+const meta = document.createElement("small");
+meta.textContent = expense.category + " · " + expense.date;
+details.append(meta);
+const remove = document.createElement("button");
+remove.type = "button";
+remove.className = "remove";
+remove.textContent = "Remove";
+remove.setAttribute("aria-label", "Remove " + expense.description);
+remove.addEventListener("click", () => { expenses.splice(index, 1); saveExpenses(); render(); });
+row.append(details, remove);
+list.append(row);
+});
+document.querySelector("#total").textContent = "Total: $" + (total / 100).toFixed(2);
+document.querySelector("#count").textContent = "(" + expenses.length + " entries)";
+document.querySelector("#empty").hidden = expenses.length > 0;
+}
+form.addEventListener("submit", (event) => {
+event.preventDefault();
+const description = document.querySelector("#description").value.trim();
+const cents = Math.round(Number(document.querySelector("#amount").value) * 100);
+const date = document.querySelector("#date").value;
+if (!description || !Number.isFinite(cents) || cents <= 0 || !date) { status.textContent = "Enter a description, positive amount, and date."; return; }
+expenses.push({ description, cents, date, category: document.querySelector("#category").value });
+saveExpenses();
+render();
+form.reset();
+document.querySelector("#description").focus();
+});
+render();
+</script>
+</body>
+</html>
