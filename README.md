@@ -16,4 +16,4 @@ Entries are stored only in the current browser on this device. They are not back
 
 ## Development
 
-This project was created with AI assistance as a student-level practice project.
+This project was created with AI assistance as a student-level practice project. My interest in HTML and CSS goes back to when I was younger, and this project is a way to continue practicing those skills.
